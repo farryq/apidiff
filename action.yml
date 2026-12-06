@@ -1,0 +1,15 @@
+name: 'apidiff OpenAPI Breaking Change Gate'
+description: 'Compare old vs new OpenAPI YAML/JSON specs and fail CI on breaking API changes.'
+inputs:
+  old-spec:
+    description: 'Path to baseline OpenAPI spec'
+    required: true
+  new-spec:
+    description: 'Path to updated OpenAPI spec'
+    required: true
+runs:
+  using: 'composite'
+  steps:
+    - name: Run apidiff
+      shell: bash
+      run: npx -y @farryq/apidiff ${{ inputs.old-spec }} ${{ inputs.new-spec }} --fail-on-breaking --format markdown >> "$GITHUB_STEP_SUMMARY"
