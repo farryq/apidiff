@@ -1,6 +1,6 @@
 {
   "name": "@farryq/apidiff",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "1-second local OpenAPI 3.x breaking-change detector — compare old vs new OpenAPI YAML/JSON specs to catch removed endpoints, deleted methods, newly required fields & type breaks in CI.",
   "homepage": "https://github.com/farryq/apidiff#readme",
   "repository": {

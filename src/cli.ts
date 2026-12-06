@@ -5,17 +5,25 @@ import chalk from 'chalk';
 import { Command } from 'commander';
 import { buildDemoSpecs, diffOpenApiSpecs, loadSpecFile } from './diff.js';
 import { renderHtmlReport, renderMarkdownReport, renderTerminalReport } from './reporter.js';
+import {
+  filterReportWithBaseline,
+  loadBaseline,
+  renderSarifReport,
+  saveBaseline,
+} from './sarif_baseline.js';
 
 const program = new Command();
 
 program
   .name('apidiff')
   .description('1-second local OpenAPI 3.x breaking-change detector for YAML & JSON specs.')
-  .version('0.1.0')
+  .version('0.2.0')
   .argument('[oldSpec]', 'Path to baseline OpenAPI YAML/JSON spec')
   .argument('[newSpec]', 'Path to updated OpenAPI YAML/JSON spec')
-  .option('-f, --format <type>', 'Output format: table | json | markdown | html', 'table')
+  .option('-f, --format <type>', 'Output format: table | json | markdown | html | sarif', 'table')
   .option('-o, --out <path>', 'Write report to file')
+  .option('--save-baseline <path>', 'Save current changes as baseline JSON')
+  .option('--baseline <path>', 'Filter out changes present in baseline JSON')
   .option('--fail-on-breaking', 'Exit with code 1 if any breaking change is detected', false)
   .option('--demo', 'Run with built-in demo OpenAPI specs', false)
   .action((oldPath: string | undefined, newPath: string | undefined, opts) => {
@@ -26,12 +34,23 @@ program
             if (!oldPath || !newPath) throw new Error('Provide <oldSpec> and <newSpec> paths, or pass --demo.');
             return { oldSpec: loadSpecFile(path.resolve(oldPath)), newSpec: loadSpecFile(path.resolve(newPath)) };
           })();
-      const rep = diffOpenApiSpecs(oldSpec, newSpec);
+      let rep = diffOpenApiSpecs(oldSpec, newSpec);
+
+      if (!opts.demo && opts.saveBaseline) {
+        const saved = saveBaseline(path.resolve(String(opts.saveBaseline)), rep.changes);
+        console.log(chalk.green(`✓ Baseline saved (${saved.count} change(s))`));
+      }
+
+      if (!opts.demo && opts.baseline && fs.existsSync(String(opts.baseline))) {
+        rep = filterReportWithBaseline(rep, loadBaseline(String(opts.baseline)));
+      }
+
       const fmt = String(opts.format).toLowerCase();
       let output: string;
       if (fmt === 'json') output = JSON.stringify(rep, null, 2);
       else if (fmt === 'markdown') output = renderMarkdownReport(rep);
       else if (fmt === 'html') output = renderHtmlReport(rep);
+      else if (fmt === 'sarif') output = renderSarifReport(rep, newPath ?? 'openapi.yaml');
       else output = renderTerminalReport(rep);
 
       if (opts.out) {
@@ -43,7 +62,7 @@ program
         console.log(output);
       }
 
-      if (opts.failOnBreaking && rep.breakingCount > 0) {
+      if (!opts.demo && opts.failOnBreaking && rep.breakingCount > 0) {
         process.exitCode = 1;
       }
     } catch (err) {
