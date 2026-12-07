@@ -129,6 +129,34 @@ export function diffOpenApiSpecs(oldSpec: Obj, newSpec: Obj): ApiDiffReport {
               message: `Request field "${fname}" type changed from "${ot}" to "${nt}".`,
             });
           }
+          const oldEnum = asStrArray(asObj(fraw).enum);
+          const newEnum = new Set(asStrArray(asObj(newReqProps[fname]).enum));
+          if (oldEnum.length > 0 && newEnum.size > 0) {
+            for (const ev of oldEnum) {
+              if (!newEnum.has(ev)) {
+                changes.push({
+                  level: 'breaking',
+                  code: 'enum-value-removed',
+                  endpoint: ep,
+                  message: `Request field "${fname}" removed enum value "${ev}".`,
+                });
+              }
+            }
+          }
+        }
+      }
+
+      // Check removed 2xx response status codes
+      const oldResponses = asObj(oldOp.responses);
+      const newResponses = asObj(newOp.responses);
+      for (const status of Object.keys(oldResponses)) {
+        if (/^2\d\d$/.test(status) && !(status in newResponses)) {
+          changes.push({
+            level: 'breaking',
+            code: 'response-status-removed',
+            endpoint: ep,
+            message: `Success response status "${status}" was removed.`,
+          });
         }
       }
 
