@@ -146,6 +146,30 @@ export function diffOpenApiSpecs(oldSpec: Obj, newSpec: Obj): ApiDiffReport {
         }
       }
 
+      // Check newly deprecated endpoint
+      if (newOp.deprecated === true && oldOp.deprecated !== true) {
+        changes.push({
+          level: 'non-breaking',
+          code: 'endpoint-deprecated',
+          endpoint: ep,
+          message: `Endpoint "${ep}" was marked deprecated.`,
+        });
+      }
+
+      // Check response required fields removed from required list
+      const oldResRequired = new Set(asStrArray(getResponse200Schema(oldOp).required));
+      const newResRequired = new Set(asStrArray(getResponse200Schema(newOp).required));
+      for (const rf of oldResRequired) {
+        if (!newResRequired.has(rf)) {
+          changes.push({
+            level: 'breaking',
+            code: 'response-field-became-optional',
+            endpoint: ep,
+            message: `Response field "${rf}" is no longer guaranteed required.`,
+          });
+        }
+      }
+
       // Check removed 2xx response status codes
       const oldResponses = asObj(oldOp.responses);
       const newResponses = asObj(newOp.responses);
