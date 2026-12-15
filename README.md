@@ -19,3 +19,10 @@ npx @farryq/apidiff openapi.v1.yaml openapi.v2.yaml --fail-on-breaking --format 
 ## License
 
 [MIT](LICENSE) © 2026 apidiff contributors
+
+
+## Interactive Browser Companion (100% Offline)
+
+Need a fast side-by-side visual JSON or code diff in your browser with zero server uploads?
+- Try **[DiffSnap — 100% Offline Diff Tool](https://diff.qufengyu.com)**
+- Full-stack repo audit: `npx @farryq/repoguard .`
