@@ -26,3 +26,13 @@ npx @farryq/apidiff openapi.v1.yaml openapi.v2.yaml --fail-on-breaking --format 
 Need a fast side-by-side visual JSON or code diff in your browser with zero server uploads?
 - Try **[DiffSnap — 100% Offline Diff Tool](https://diff.qufengyu.com)**
 - Full-stack repo audit: `npx @farryq/repoguard .`
+
+
+## v0.6.0 Automated Semver Bump for CI (`--semver`)
+
+Pipe OpenAPI diff results directly into release automation (`major`, `minor`, or `none`):
+
+```bash
+BUMP=$(npx -y @farryq/apidiff openapi-old.yaml openapi-new.yaml --semver)
+echo "Recommended release bump: $BUMP"
+```

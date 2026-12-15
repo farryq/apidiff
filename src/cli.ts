@@ -11,18 +11,19 @@ import {
   renderSarifReport,
   saveBaseline,
 } from './sarif_baseline.js';
-import { renderPrCommentMarkdown } from './pr_comment.js';
+import { recommendSemverBump, renderPrCommentMarkdown } from './pr_comment.js';
 
 const program = new Command();
 
 program
   .name('apidiff')
   .description('1-second local OpenAPI 3.x breaking-change detector for YAML & JSON specs.')
-  .version('0.3.0')
+  .version('0.6.0')
   .argument('[oldSpec]', 'Path to baseline OpenAPI YAML/JSON spec')
   .argument('[newSpec]', 'Path to updated OpenAPI YAML/JSON spec')
   .option('-f, --format <type>', 'Output format: table | json | markdown | html | sarif', 'table')
   .option('--comment', 'Emit collapsible GitHub PR comment Markdown summary', false)
+  .option('--semver', 'Print recommended semver bump (major | minor | none) for CI release pipelines', false)
   .option('-o, --out <path>', 'Write report to file')
   .option('--save-baseline <path>', 'Save current changes as baseline JSON')
   .option('--baseline <path>', 'Filter out changes present in baseline JSON')
@@ -45,6 +46,12 @@ program
 
       if (!opts.demo && opts.baseline && fs.existsSync(String(opts.baseline))) {
         rep = filterReportWithBaseline(rep, loadBaseline(String(opts.baseline)));
+      }
+
+      if (opts.semver) {
+        const rec = recommendSemverBump(rep);
+        console.log(rec.bump);
+        return;
       }
 
       const fmt = String(opts.format).toLowerCase();

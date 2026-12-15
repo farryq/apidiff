@@ -1,5 +1,39 @@
 import type { ApiDiffReport } from './diff.js';
 
+export type SemverBump = 'major' | 'minor' | 'patch' | 'none';
+
+export interface SemverRecommendation {
+  bump: SemverBump;
+  breakingCount: number;
+  nonBreakingCount: number;
+  reason: string;
+}
+
+export function recommendSemverBump(report: ApiDiffReport): SemverRecommendation {
+  if (report.breakingCount > 0) {
+    return {
+      bump: 'major',
+      breakingCount: report.breakingCount,
+      nonBreakingCount: report.nonBreakingCount,
+      reason: `${report.breakingCount} breaking OpenAPI change(s) require a MAJOR version bump.`,
+    };
+  }
+  if (report.nonBreakingCount > 0) {
+    return {
+      bump: 'minor',
+      breakingCount: 0,
+      nonBreakingCount: report.nonBreakingCount,
+      reason: `${report.nonBreakingCount} additive/non-breaking change(s) fit a MINOR version bump.`,
+    };
+  }
+  return {
+    bump: 'none',
+    breakingCount: 0,
+    nonBreakingCount: 0,
+    reason: 'No OpenAPI contract changes detected.',
+  };
+}
+
 export function renderPrCommentMarkdown(report: ApiDiffReport): string {
   const statusBadge =
     report.breakingCount > 0
